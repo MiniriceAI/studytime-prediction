@@ -1,0 +1,21 @@
+student_id,grade_level,student_type,task_type,difficulty,tokens,device_type,time_of_day,time_spent_minutes
+s001,3,fast,math_mcq,2,Solve 12 multiple-choice math questions focusing on addition and subtraction.,desktop,morning,5.2
+s002,4,average,reading,3,Read a 380-word story about animals and answer comprehension questions.,tablet,afternoon,18.5
+s003,5,slow,writing,4,Write a 3-paragraph opinion essay describing your dream invention.,desktop,evening,32.1
+s004,3,average,math_mcq,1,Complete 8 easy math MCQs about basic multiplication.,mobile,morning,4.1
+s005,6,fast,coding,3,Finish a beginner Python task: write a loop and print filtered items.,desktop,evening,28.4
+s006,4,slow,reading,5,Read a 620-word nonfiction article about volcanoes and summarize the key points.,tablet,afternoon,41.2
+s007,3,average,video,2,Watch a short educational video about fractions and answer 3 questions.,mobile,evening,7.8
+s008,5,average,math_mcq,3,Solve 15 multi-step algebra MCQs involving variables and operations.,desktop,morning,7.5
+s009,6,fast,reading,2,Read a 450-word story about teamwork and answer 5 questions.,mobile,afternoon,14.3
+s010,4,slow,writing,5,Write a detailed 5-paragraph narrative about a personal memory.,desktop,evening,50
+s011,5,average,math_mcq,2,Complete 10 MCQs testing fractions and mixed numbers.,tablet,morning,6.4
+s012,3,fast,reading,1,Read a simple 250-word passage about daily routines.,mobile,afternoon,9.2
+s013,6,slow,coding,4,Debug a JavaScript function and fix logic errors across 110 lines.,desktop,evening,48.3
+s014,5,average,video,3,Watch a 6-minute science video about ecosystems and complete a worksheet.,tablet,morning,11.7
+s015,4,fast,math_mcq,1,Solve 6 MCQs covering decimals and rounding.,desktop,morning,3.6
+s016,3,slow,reading,4,Read a 580-word fairy tale and list character motivations.,mobile,afternoon,39.5
+s017,6,average,writing,3,Write a short 400-word informational paragraph on renewable energy.,desktop,evening,22.9
+s018,5,fast,video,1,Watch a 3-minute spelling tutorial video.,tablet,evening,5.5
+s019,4,average,coding,2,Complete a coding exercise writing a function with conditionals.,desktop,morning,20.7
+s020,3,slow,math_mcq,3,Solve 14 MCQs requiring multi-step reasoning with fractions.,mobile,afternoon,10.3

@@ -1,0 +1,156 @@
+"""
+FastAPI prediction service for student assignment time prediction.
+Supports both baseline ML model and LLM-based predictions.
+"""
+import os
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from typing import Optional
+import sys
+
+# Add src to path
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
+
+from src.model_loader import predict_baseline
+from src.llm_predictor import LLMPredictor
+
+app = FastAPI(
+    title="Student Assignment Time Prediction API",
+    description="Predict how long a student will take to complete an assignment",
+    version="1.0.0"
+)
+
+# Global model instances (loaded once at startup)
+baseline_model_loaded = False
+llm_predictor: Optional[LLMPredictor] = None
+
+
+class PredictionRequest(BaseModel):
+    """Request model for prediction endpoint."""
+    model_type: str = Field(..., description="Model type: 'baseline' or 'llm'")
+    student_id: str = Field(..., description="Student identifier")
+    grade_level: int = Field(..., ge=1, le=12, description="Grade level (1-12)")
+    student_type: Optional[str] = Field(None, description="Student type: fast, average, slow")
+    task_type: str = Field(..., description="Task type: math_mcq, reading, writing, coding, video, etc.")
+    difficulty: int = Field(..., ge=1, le=5, description="Difficulty level (1-5)")
+    tokens: str = Field(..., description="Task description")
+    device_type: str = Field(..., description="Device type: mobile, desktop, tablet")
+    time_of_day: str = Field(..., description="Time of day: morning, afternoon, evening")
+
+
+class PredictionResponse(BaseModel):
+    """Response model for prediction endpoint."""
+    predicted_time_minutes: float = Field(..., description="Predicted completion time in minutes")
+    model_type: str = Field(..., description="Model type used for prediction")
+    model_version: str = Field(default="v1", description="Model version")
+
+
+@app.on_event("startup")
+async def startup_event():
+    """Initialize models on startup."""
+    global baseline_model_loaded, llm_predictor
+    
+    # Check if baseline model exists
+    baseline_model_path = 'models/baseline_model.pkl'
+    if os.path.exists(baseline_model_path):
+        baseline_model_loaded = True
+        print("Baseline model will be loaded on first prediction request")
+    else:
+        print(f"Warning: Baseline model not found at {baseline_model_path}")
+    
+    # Initialize LLM predictor if API key is available
+    try:
+        llm_predictor = LLMPredictor()
+        print("LLM predictor initialized")
+    except ValueError as e:
+        print(f"Warning: LLM predictor not initialized: {e}")
+        print("LLM predictions will not be available until OPENAI_API_KEY is set")
+
+
+@app.get("/health")
+async def health_check():
+    """Health check endpoint."""
+    return {
+        "status": "healthy",
+        "baseline_model_available": baseline_model_loaded,
+        "llm_model_available": llm_predictor is not None
+    }
+
+
+@app.post("/predict", response_model=PredictionResponse)
+async def predict(request: PredictionRequest):
+    """
+    Predict assignment completion time.
+    
+    Args:
+        request: Prediction request with model type and features
+    
+    Returns:
+        Prediction response with estimated time
+    """
+    try:
+        if request.model_type == "baseline":
+            # Use baseline ML model
+            if not baseline_model_loaded:
+                # Try to load model
+                if not os.path.exists('models/baseline_model.pkl'):
+                    raise HTTPException(
+                        status_code=503,
+                        detail="Baseline model not found. Please train the model first."
+                    )
+            
+            prediction = predict_baseline(request.dict())
+            
+            return PredictionResponse(
+                predicted_time_minutes=round(prediction, 2),
+                model_type="baseline",
+                model_version="v1"
+            )
+        
+        elif request.model_type == "llm":
+            # Use LLM model
+            if llm_predictor is None:
+                raise HTTPException(
+                    status_code=503,
+                    detail="LLM predictor not available. Please set OPENAI_API_KEY environment variable."
+                )
+            
+            prediction = llm_predictor.predict_from_dict(request.dict())
+            
+            return PredictionResponse(
+                predicted_time_minutes=round(prediction, 2),
+                model_type="llm",
+                model_version="v1"
+            )
+        
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid model_type: {request.model_type}. Must be 'baseline' or 'llm'."
+            )
+    
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Prediction error: {str(e)}"
+        )
+
+
+@app.get("/")
+async def root():
+    """Root endpoint with API information."""
+    return {
+        "message": "Student Assignment Time Prediction API",
+        "version": "1.0.0",
+        "endpoints": {
+            "health": "/health",
+            "predict": "/predict",
+            "docs": "/docs"
+        }
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
+

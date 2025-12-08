@@ -1,0 +1,124 @@
+# Changelog
+
+## Session Summary - Initial Implementation
+
+### Session Purpose
+Build a complete ML/LLM system for predicting student assignment completion time with baseline ML model, LLM-based prompt model, unified API service, and AWS deployment plan.
+
+### Completed Tasks
+
+1. **Data Preprocessing Module** (`src/data_preprocessing.py`)
+   - Implemented CSV data loading
+   - Feature engineering: token count extraction, missing value handling
+   - One-hot encoding for categorical features (student_type, task_type, device_type, time_of_day)
+   - Standard scaling for numerical features
+   - Train/validation/test split (70/15/15)
+   - Preprocessor pipeline saving for inference
+
+2. **Baseline ML Model** (`src/train_baseline.py`)
+   - XGBoost regressor implementation
+   - MAE and MAPE evaluation metrics
+   - Model persistence using joblib
+   - Validation and test set evaluation
+
+3. **LLM-Based Predictor** (`src/llm_predictor.py`)
+   - OpenAI API integration with rate limiting (60 requests/minute)
+   - Natural language prompt generation
+   - Response parsing with fallback handling
+   - Error handling for API failures
+
+4. **LLM Evaluation Script** (`src/train_llm.py`)
+   - Validation and test set evaluation
+   - MAE/MAPE calculation
+   - Results persistence
+
+5. **Model Loader Utility** (`src/model_loader.py`)
+   - Baseline model loading
+   - Preprocessor loading
+   - Single sample preprocessing for inference
+   - Prediction function wrapper
+
+6. **FastAPI Service** (`app.py`)
+   - Unified `/predict` endpoint supporting both model types
+   - Health check endpoint
+   - Request/response validation with Pydantic
+   - Error handling and status codes
+   - Model initialization on startup
+
+7. **Docker Support**
+   - Dockerfile for containerization
+   - docker-compose.yml for local testing
+   - Health checks and volume mounts
+
+8. **AWS Infrastructure** (`terraform/`)
+   - Complete Terraform configuration for ECS + ALB deployment
+   - S3 bucket for model storage
+   - Secrets Manager for API keys
+   - CloudWatch logging
+   - IAM roles and security groups
+   - Application Load Balancer configuration
+   - ECS Fargate task definition and service
+
+9. **Documentation**
+   - Comprehensive README.md with installation, training, API usage, and deployment instructions
+   - Terraform README with deployment steps
+   - Code comments and docstrings
+
+10. **Project Configuration**
+    - requirements.txt with all dependencies
+    - .gitignore for Python projects
+    - Project structure setup
+
+### Key Decisions
+
+1. **Evaluation Metric**: Chose MAE (Mean Absolute Error) as primary metric for interpretability in minutes
+2. **Baseline Model**: XGBoost for strong performance on tabular data
+3. **LLM Approach**: Prompt-based (simpler than fine-tuning, leverages GPT reasoning)
+4. **API Framework**: FastAPI for modern async support and auto-documentation
+5. **Deployment**: ECS + ALB for persistent service with model loading overhead
+6. **Model Storage**: S3 for versioned, scalable storage
+
+### Technology Stack
+
+- **ML Libraries**: pandas, numpy, scikit-learn, xgboost, joblib
+- **API Framework**: FastAPI, uvicorn, pydantic
+- **LLM Integration**: openai (OpenAI API)
+- **Infrastructure**: Docker, Terraform, AWS (ECS, ALB, S3, Secrets Manager, CloudWatch)
+- **Language**: Python 3.9+
+
+### Files Created/Modified
+
+**Created:**
+- `src/__init__.py`
+- `src/data_preprocessing.py`
+- `src/train_baseline.py`
+- `src/llm_predictor.py`
+- `src/train_llm.py`
+- `src/model_loader.py`
+- `app.py`
+- `requirements.txt`
+- `Dockerfile`
+- `docker-compose.yml`
+- `.gitignore`
+- `terraform/variables.tf`
+- `terraform/main.tf`
+- `terraform/outputs.tf`
+- `terraform/README.md`
+- `README.md`
+- `Changelog.md`
+
+**Modified:**
+- Moved `time_dataset.csv` to `data/` directory
+
+### Next Steps (Future Enhancements)
+
+- Add unit tests
+- Implement model versioning
+- Add request caching for LLM predictions
+- Set up CI/CD pipeline
+- Add authentication/authorization
+- Implement auto-scaling policies
+- Add comprehensive monitoring and alerting
+- Support for batch predictions
+- Model retraining pipeline
+
