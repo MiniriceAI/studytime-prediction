@@ -1,5 +1,50 @@
 # Changelog
 
+## Session Summary - Model Files Added to Repository and Docker Fixes
+
+**Date**: 2024-12-08
+**Session Purpose**: 将模型文件添加到仓库，修复 Docker Compose 配置问题
+
+**Completed Tasks**:
+
+1. **模型文件管理**
+   - 更新 `.gitignore` 以允许提交 `baseline_model.pkl` 和 `preprocessor.pkl`
+   - 排除临时结果文件（`baseline_results.pkl`, `llm_results.pkl`）
+   - 创建 `models/README.md` 说明文件用途和大小
+   - 更新 `.dockerignore` 确保模型文件包含在 Docker 镜像中
+
+2. **Docker Compose 修复**
+   - 移除过时的 `version: '3.8'` 字段（Docker Compose v2 不需要）
+   - 优化 healthcheck 配置，使用 `curl` 替代 Python 脚本
+   - 修复 Docker 镜像拉取问题（清理缓存后重新拉取）
+   - 成功构建和启动容器
+
+3. **FastAPI 代码更新**
+   - 将弃用的 `@app.on_event("startup")` 替换为 `lifespan` 事件处理器
+   - 消除 DeprecationWarning 警告
+   - 使用 `asynccontextmanager` 实现生命周期管理
+
+**Key Decisions**:
+- 模型文件（~124 KB）足够小，可以提交到仓库，便于本地开发和测试
+- 使用 Docker Compose v2 语法，移除 version 字段
+- 使用 FastAPI 推荐的 lifespan 事件处理器替代已弃用的 on_event
+
+**Technical Stack**:
+- Docker & Docker Compose v2
+- FastAPI lifespan events
+- Python 3.9
+
+**Files Modified**:
+- `.gitignore` - 更新模型文件规则
+- `.dockerignore` - 更新模型文件规则
+- `docker-compose.yml` - 移除 version，优化 healthcheck
+- `app.py` - 使用 lifespan 替代 on_event
+
+**Files Created**:
+- `models/README.md` - 模型文件说明文档
+
+---
+
 ## Session Summary - Updated Evaluation Metrics in Documentation
 
 ### Session Purpose

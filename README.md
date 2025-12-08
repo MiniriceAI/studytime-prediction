@@ -199,6 +199,13 @@ docker-compose up
 
 ## API Usage
 
+### Online Demo
+
+Try the API online without local setup:
+
+- Health Check: http://13.217.141.2:8005/health
+- Prediction API: http://13.217.141.2:8005/predict
+
 ### API Documentation
 
 FastAPI automatically generates interactive API documentation:
