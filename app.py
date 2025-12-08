@@ -3,6 +3,7 @@ FastAPI prediction service for student assignment time prediction.
 Supports both baseline ML model and LLM-based predictions.
 """
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -19,15 +20,47 @@ from src.config_loader import get_value
 api_title = get_value('api', 'title', 'StudyTime Prediction API')
 api_version = get_value('api', 'version', '1.0.0')
 
-app = FastAPI(
-    title=api_title,
-    description="Predict how long a student will take to complete an assignment",
-    version=api_version
-)
-
 # Global model instances (loaded once at startup)
 baseline_model_loaded = False
 llm_predictor: Optional[LLMPredictor] = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Lifespan context manager for startup and shutdown events."""
+    global baseline_model_loaded, llm_predictor
+    
+    # Startup: Initialize models
+    from src.config_loader import get_value
+    baseline_model_path = get_value('model', 'model_path', 'models/baseline_model.pkl')
+    
+    if os.path.exists(baseline_model_path):
+        baseline_model_loaded = True
+        print(f"Baseline model found at {baseline_model_path} - will be loaded on first prediction request")
+    else:
+        print(f"Warning: Baseline model not found at {baseline_model_path}")
+        print("Note: For AWS deployment, ensure models are downloaded from S3 before starting the service")
+    
+    # Initialize LLM predictor if API key is available
+    try:
+        llm_predictor = LLMPredictor()
+        print("LLM predictor initialized")
+    except ValueError as e:
+        print(f"Warning: LLM predictor not initialized: {e}")
+        print("LLM predictions will not be available until OPENAI_API_KEY is set")
+    
+    yield  # Application runs here
+    
+    # Shutdown: Cleanup (if needed)
+    print("Shutting down...")
+
+
+app = FastAPI(
+    title=api_title,
+    description="Predict how long a student will take to complete an assignment",
+    version=api_version,
+    lifespan=lifespan
+)
 
 
 class PredictionRequest(BaseModel):
@@ -48,31 +81,6 @@ class PredictionResponse(BaseModel):
     predicted_time_minutes: float = Field(..., description="Predicted completion time in minutes")
     model_type: str = Field(..., description="Model type used for prediction")
     model_version: str = Field(default="v1", description="Model version")
-
-
-@app.on_event("startup")
-async def startup_event():
-    """Initialize models on startup."""
-    global baseline_model_loaded, llm_predictor
-    
-    # Check if baseline model exists (use config path)
-    from src.config_loader import get_value
-    baseline_model_path = get_value('model', 'model_path', 'models/baseline_model.pkl')
-    
-    if os.path.exists(baseline_model_path):
-        baseline_model_loaded = True
-        print(f"Baseline model found at {baseline_model_path} - will be loaded on first prediction request")
-    else:
-        print(f"Warning: Baseline model not found at {baseline_model_path}")
-        print("Note: For AWS deployment, ensure models are downloaded from S3 before starting the service")
-    
-    # Initialize LLM predictor if API key is available
-    try:
-        llm_predictor = LLMPredictor()
-        print("LLM predictor initialized")
-    except ValueError as e:
-        print(f"Warning: LLM predictor not initialized: {e}")
-        print("LLM predictions will not be available until OPENAI_API_KEY is set")
 
 
 @app.get("/health")

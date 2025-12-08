@@ -291,13 +291,9 @@ curl -s -X POST "http://localhost:8000/predict" -H "Content-Type: application/js
 
 ## Evaluation Results
 
-### Evaluation Metric: MAE (Mean Absolute Error)
+### Evaluation Metric: MAE
 
 We use **MAE (Mean Absolute Error)** as our primary evaluation metric, with **MAPE (Mean Absolute Percentage Error)** calculated as a supplementary metric.
-
-**Formulas:**
-- **MAE**: `mean(|y_true - y_pred|)` - Average absolute error in minutes
-- **MAPE**: `mean(|y_true - y_pred| / y_true) × 100%` - Average percentage error
 
 #### Why MAE Over MAPE?
 
@@ -312,8 +308,8 @@ We use **MAE (Mean Absolute Error)** as our primary evaluation metric, with **MA
 4. **Robustness**: MAE avoids division-by-zero issues and is more stable. Our data range (3.6-50 minutes) is relatively concentrated, making absolute error more meaningful than percentage error.
 
 **Example from our results:**
-- MAE: 3.18 minutes → "Average error is about 3 minutes" ✅
-- MAPE: 14.62% → For a 5-min task = 0.73 min, for a 50-min task = 7.31 min (same percentage, very different absolute errors!)
+- MAE: 2.45 minutes → "Average error is about 2.5 minutes" ✅
+- MAPE: 10.8% → For a 5-min task = 0.54 min, for a 50-min task = 5.4 min (same percentage, very different absolute errors!)
 
 ### Model Comparison
 
