@@ -23,6 +23,102 @@ def extract_token_count(text):
     return len(str(text).split())
 
 
+def extract_text_features(text):
+    """
+    Extract multiple features from task description text.
+    
+    Args:
+        text: Task description string
+    
+    Returns:
+        Dictionary with extracted features:
+        - word_count: Total word count
+        - question_count: Number of questions mentioned
+        - word_count_mentioned: Word count if mentioned (e.g., "380-word")
+        - paragraph_count: Number of paragraphs mentioned
+        - line_count: Number of lines mentioned (for coding)
+        - duration_minutes: Duration in minutes if mentioned (e.g., "6-minute", "3 minute")
+        - max_number: Largest number found in text (general complexity indicator)
+    """
+    import re
+    
+    if pd.isna(text):
+        text = ""
+    else:
+        text = str(text).lower()
+    
+    features = {
+        'word_count': len(text.split()),
+        'question_count': 0,
+        'word_count_mentioned': 0,
+        'paragraph_count': 0,
+        'line_count': 0,
+        'duration_minutes': 0,
+        'max_number': 0
+    }
+    
+    # Extract all numbers from text
+    numbers = re.findall(r'\d+', text)
+    if numbers:
+        numbers_int = [int(n) for n in numbers]
+        features['max_number'] = max(numbers_int)
+    
+    # Extract question count patterns: "X questions", "X MCQs", "answer X questions"
+    question_patterns = [
+        r'(\d+)\s*(?:multiple-choice|mcq|mcqs|question)',
+        r'answer\s+(\d+)\s+question',
+        r'solve\s+(\d+)\s+(?:question|mcq)',
+        r'complete\s+(\d+)\s+(?:question|mcq)'
+    ]
+    for pattern in question_patterns:
+        matches = re.findall(pattern, text)
+        if matches:
+            features['question_count'] = max(features['question_count'], max([int(m) for m in matches]))
+    
+    # Extract word count: "X-word" or "X word"
+    word_count_patterns = [
+        r'(\d+)[-\s]word',
+        r'(\d+)\s+word\s+story',
+        r'(\d+)\s+word\s+passage'
+    ]
+    for pattern in word_count_patterns:
+        matches = re.findall(pattern, text)
+        if matches:
+            features['word_count_mentioned'] = max(features['word_count_mentioned'], max([int(m) for m in matches]))
+    
+    # Extract paragraph count: "X-paragraph" or "X paragraph"
+    paragraph_patterns = [
+        r'(\d+)[-\s]paragraph',
+        r'(\d+)\s+paragraph'
+    ]
+    for pattern in paragraph_patterns:
+        matches = re.findall(pattern, text)
+        if matches:
+            features['paragraph_count'] = max(features['paragraph_count'], max([int(m) for m in matches]))
+    
+    # Extract line count: "X lines" or "X line"
+    line_patterns = [
+        r'(\d+)\s+line',
+        r'across\s+(\d+)\s+line'
+    ]
+    for pattern in line_patterns:
+        matches = re.findall(pattern, text)
+        if matches:
+            features['line_count'] = max(features['line_count'], max([int(m) for m in matches]))
+    
+    # Extract duration in minutes: "X-minute" or "X minute"
+    duration_patterns = [
+        r'(\d+)[-\s]minute',
+        r'(\d+)\s+minute'
+    ]
+    for pattern in duration_patterns:
+        matches = re.findall(pattern, text)
+        if matches:
+            features['duration_minutes'] = max(features['duration_minutes'], max([int(m) for m in matches]))
+    
+    return features
+
+
 def preprocess_data(df, save_preprocessor=True, preprocessor_path='models/preprocessor.pkl'):
     """
     Preprocess the data with feature engineering.
@@ -40,8 +136,12 @@ def preprocess_data(df, save_preprocessor=True, preprocessor_path='models/prepro
     # Create a copy to avoid modifying original
     df = df.copy()
     
-    # Extract token count from tokens column
-    df['token_count'] = df['tokens'].apply(extract_token_count)
+    # Extract enhanced features from tokens column
+    text_features = df['tokens'].apply(extract_text_features)
+    text_features_df = pd.DataFrame(list(text_features))
+    
+    # Add extracted features to dataframe
+    df = pd.concat([df, text_features_df], axis=1)
     
     # Handle missing student_type values
     if df['student_type'].isna().any():
@@ -50,13 +150,17 @@ def preprocess_data(df, save_preprocessor=True, preprocessor_path='models/prepro
     
     # Separate features and target
     feature_cols = ['grade_level', 'student_type', 'task_type', 'difficulty', 
-                    'device_type', 'time_of_day', 'token_count']
+                    'device_type', 'time_of_day', 
+                    'word_count', 'question_count', 'word_count_mentioned', 
+                    'paragraph_count', 'line_count', 'duration_minutes', 'max_number']
     X = df[feature_cols].copy()
     y = df['time_spent_minutes'].values
     
     # Define categorical and numerical features
     categorical_features = ['student_type', 'task_type', 'device_type', 'time_of_day']
-    numerical_features = ['grade_level', 'difficulty', 'token_count']
+    numerical_features = ['grade_level', 'difficulty', 'word_count', 'question_count', 
+                         'word_count_mentioned', 'paragraph_count', 'line_count', 
+                         'duration_minutes', 'max_number']
     
     # Create preprocessing pipeline
     preprocessor = ColumnTransformer(

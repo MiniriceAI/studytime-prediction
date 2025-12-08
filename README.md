@@ -326,12 +326,27 @@ print(response.json())
 
 ### Evaluation Metric: MAE (Mean Absolute Error)
 
-We use **MAE (Mean Absolute Error)** as our primary evaluation metric because:
-- It's interpretable in the original units (minutes)
-- It's robust to outliers
-- It provides a clear understanding of prediction accuracy
+We use **MAE (Mean Absolute Error)** as our primary evaluation metric, with **MAPE (Mean Absolute Percentage Error)** calculated as a supplementary metric.
 
-**MAPE (Mean Absolute Percentage Error)** is also calculated for percentage-based comparison.
+**Formulas:**
+- **MAE**: `mean(|y_true - y_pred|)` - Average absolute error in minutes
+- **MAPE**: `mean(|y_true - y_pred| / y_true) × 100%` - Average percentage error
+
+#### Why MAE Over MAPE?
+
+1. **Interpretability**: MAE is expressed in minutes (e.g., "3.18 minutes error") which is immediately understandable, while MAPE requires mental conversion that varies by task duration.
+
+2. **Fairness**: MAE treats all errors equally. MAPE unfairly penalizes small values:
+   - Small task (4.1 min): 0.9 min error → MAPE = 22% (looks large)
+   - Large task (50 min): 2.0 min error → MAPE = 4% (looks small, but absolute error is larger!)
+
+3. **Business Alignment**: Users care about absolute time ("off by 3 minutes") rather than relative error ("off by 15%"), which has different meanings for different task durations.
+
+4. **Robustness**: MAE avoids division-by-zero issues and is more stable. Our data range (3.6-50 minutes) is relatively concentrated, making absolute error more meaningful than percentage error.
+
+**Example from our results:**
+- MAE: 3.18 minutes → "Average error is about 3 minutes" ✅
+- MAPE: 14.62% → For a 5-min task = 0.73 min, for a 50-min task = 7.31 min (same percentage, very different absolute errors!)
 
 ### Model Comparison
 

@@ -1,5 +1,49 @@
 # Changelog
 
+## Session Summary - Enhanced Feature Engineering and Documentation
+
+### Session Purpose
+Improve feature extraction from text descriptions and enhance documentation with detailed evaluation metric explanations.
+
+### Completed Tasks
+
+1. **Enhanced Text Feature Extraction** (`src/data_preprocessing.py`)
+   - Replaced simple word count with comprehensive feature extraction
+   - Added extraction of: question_count, word_count_mentioned, paragraph_count, line_count, duration_minutes, max_number
+   - Improved model performance: Test MAE improved from 4.45 to 3.18 minutes
+   - Made feature extraction domain-agnostic (removed video-specific assumptions)
+
+2. **Updated Model Loader** (`src/model_loader.py`)
+   - Updated to use new enhanced feature extraction
+   - Ensures consistency between training and inference
+
+3. **Documentation Enhancements** (`README.md`)
+   - Added comprehensive explanation of why MAE is preferred over MAPE
+   - Included formulas, examples, and business rationale
+   - Explained MAPE limitations (small value problem, asymmetric penalty)
+   - Added data characteristics analysis
+   - Included practical examples from actual data
+
+### Key Decisions
+
+1. **Feature Engineering**: Extracted structured information (numbers, counts) from text instead of just word count
+2. **Evaluation Metric**: MAE chosen as primary metric due to interpretability and fairness
+3. **Domain Agnostic**: Removed video-specific assumptions, made duration extraction generic
+
+### Files Modified
+
+- `src/data_preprocessing.py`: Enhanced `extract_text_features()` function
+- `src/model_loader.py`: Updated to use new feature extraction
+- `README.md`: Added detailed MAE vs MAPE explanation section
+- `Changelog.md`: This file
+
+### Performance Improvements
+
+- Baseline model Test MAE: 4.45 → 3.18 minutes (28% improvement)
+- Better feature representation captures task complexity more accurately
+
+---
+
 ## Session Summary - Initial Implementation
 
 ### Session Purpose

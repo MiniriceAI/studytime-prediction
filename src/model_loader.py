@@ -55,15 +55,15 @@ def preprocess_single_sample(data: Dict[str, Any], preprocessor_data: Dict) -> n
     """
     import pandas as pd
     try:
-        from .data_preprocessing import extract_token_count
+        from .data_preprocessing import extract_text_features
     except ImportError:
-        from src.data_preprocessing import extract_token_count
+        from src.data_preprocessing import extract_text_features
     
-    # Extract token count
+    # Extract enhanced features from tokens
     tokens = data.get('tokens', '')
-    token_count = extract_token_count(tokens)
+    text_features = extract_text_features(tokens)
     
-    # Create feature dictionary
+    # Create feature dictionary with all required features
     features = {
         'grade_level': data.get('grade_level'),
         'student_type': data.get('student_type') or 'unknown',
@@ -71,7 +71,13 @@ def preprocess_single_sample(data: Dict[str, Any], preprocessor_data: Dict) -> n
         'difficulty': data.get('difficulty'),
         'device_type': data.get('device_type'),
         'time_of_day': data.get('time_of_day'),
-        'token_count': token_count
+        'word_count': text_features['word_count'],
+        'question_count': text_features['question_count'],
+        'word_count_mentioned': text_features['word_count_mentioned'],
+        'paragraph_count': text_features['paragraph_count'],
+        'line_count': text_features['line_count'],
+        'duration_minutes': text_features['duration_minutes'],
+        'max_number': text_features['max_number']
     }
     
     # Convert to DataFrame (single row)
