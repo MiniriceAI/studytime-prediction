@@ -18,21 +18,11 @@ model:
   random_state: 42
   objective: "reg:squarederror"
 
-# LLM predictor configuration (OpenAI API - kept for backward compatibility)
-llm:
-  model: "gpt-3.5-turbo"
-  rate_limit: 60  # requests per minute
-  temperature: 0.3
-  max_tokens: 10
-  results_path: "models/llm_results.pkl"
-  save_results: false
-
 # Fine-tuned LLM configuration
 llm_finetune:
   model_name: "microsoft/phi-2"
   model_path: "models/phi2_lora"
   use_finetuned: true
-  use_openai_fallback: false
   lora_r: 8
   lora_alpha: 16
   max_new_tokens: 10
@@ -40,6 +30,7 @@ llm_finetune:
   batch_size: 4
   learning_rate: 2.0e-4
   num_epochs: 3
+  results_path: "models/llm_results.pkl"
 
 # API service configuration
 api:

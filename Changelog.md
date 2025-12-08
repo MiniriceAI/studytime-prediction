@@ -1,5 +1,38 @@
 # Changelog
 
+## Session Summary - Remove OpenAI Dependency; Fine-tuned Phi-2 Only
+
+**Date**: 2024-12-08
+**Session Purpose**: Remove ChatGPT/OpenAI prediction path; keep only baseline + fine-tuned Phi-2
+
+**Completed Tasks**:
+
+1. **Dependencies**  
+   - Removed OpenAI client dependency from requirements
+
+2. **Configuration**  
+   - Removed OpenAI `llm` section; kept `llm_finetune` only
+
+3. **LLM Predictor**  
+   - Simplified `src/llm_predictor.py` to use only fine-tuned Phi-2; removed OpenAI fallback
+
+4. **API Service**  
+   - `app.py` now initializes only fine-tuned model; error messages updated
+
+5. **Docs**  
+   - README updated to remove OpenAI key requirement and API references  
+   - Troubleshooting, features, prerequisites, and code structure reflect fine-tuned-only mode
+
+**Files Modified**:  
+- `requirements.txt`  
+- `config.yml`  
+- `src/llm_predictor.py`  
+- `src/llm_model_loader.py`  
+- `app.py`  
+- `README.md`
+
+---
+
 ## Session Summary - LLM Fine-tuning Implementation with Phi-2 and LoRA
 
 **Date**: 2024-12-08

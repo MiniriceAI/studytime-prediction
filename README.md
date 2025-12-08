@@ -1,11 +1,11 @@
 # StudyTime Prediction
 
-A machine learning system that predicts how long a student will take to complete an assignment using both traditional ML (XGBoost) and LLM-based (OpenAI GPT) approaches. The system is exposed through a unified FastAPI service with AWS deployment capabilities.
+A machine learning system that predicts how long a student will take to complete an assignment using both traditional ML (XGBoost) and a fine-tuned LLM (Phi-2 with LoRA). The system is exposed through a unified FastAPI service with AWS deployment capabilities.
 
 ## Features
 
 - **Baseline ML Model**: XGBoost regressor trained on student and task features
-- **LLM-Based Model**: Fine-tuned Phi-2 (2.7B) model with LoRA for efficient parameter-efficient fine-tuning
+- **LLM-Based Model**: Fine-tuned Phi-2 (2.7B) model with LoRA (no external API)
 - **Unified API**: Single endpoint supporting both model types
 - **AWS Deployment**: Complete Terraform configuration for ECS + ALB deployment
 - **Docker Support**: Containerized service for easy deployment
@@ -23,8 +23,8 @@ Uluru/
 ├── src/
 │   ├── data_preprocessing.py     # Data loading and feature engineering
 │   ├── train_baseline.py         # Baseline ML model training
-│   ├── evaluate_llm.py           # LLM evaluation script
-│   ├── llm_predictor.py          # LLM prompt-based prediction
+│   ├── evaluate_llm.py           # LLM evaluation script (fine-tuned model)
+│   ├── llm_predictor.py          # LLM prediction (fine-tuned Phi-2)
 │   └── model_loader.py           # Model loading utilities
 ├── terraform/                    # AWS infrastructure as code
 │   ├── main.tf
@@ -43,8 +43,7 @@ Uluru/
 ### Prerequisites
 
 - Python 3.9+
-- GPU recommended (for fine-tuning, CPU inference is possible but slower)
-- Optional: OpenAI API key (only if using OpenAI API mode instead of fine-tuned model)
+- GPU recommended (for fine-tuning; CPU inference is possible but slower)
 
 ### Setup
 
@@ -70,13 +69,9 @@ pip install -r requirements.txt
 conda install -c conda-forge xgboost
 ```
 
-3. **Set up environment variables:**
+3. **Environment variables:**
 
-Create a `.env` file (or use `.env.example` as template):
-
-```bash
-OPENAI_API_KEY=your_openai_api_key_here
-```
+No required secrets for fine-tuned LLM. (If you add optional services, place them in a `.env` file.)
 
 ## Training Models
 
@@ -169,7 +164,18 @@ This will:
 - Calculate MAE and MAPE metrics
 - Optionally save results to `models/llm_results.pkl` (disabled by default)
 
-**Note:** The fine-tuned model runs locally and does not require an API key. If you want to use OpenAI API instead, set `use_finetuned: false` in `config.yml` under `llm_finetune` section.
+**Expected Output:**
+```
+==================================================
+LLM Model Evaluation Summary
+==================================================
+Validation MAE: 6.97 minutes
+Validation MAPE: 34.83%
+Test MAE: 12.40 minutes
+Test MAPE: 98.76%
+```
+
+**Note:** The fine-tuned model runs locally and does not require an API key.
 
 **Expected Output:**
 ```
@@ -448,7 +454,7 @@ The AWS deployment uses:
 - **ECS Fargate**: Container orchestration (serverless)
 - **Application Load Balancer**: Request routing and health checks
 - **S3**: Model storage
-- **Secrets Manager**: Secure storage of OpenAI API key
+- **Secrets Manager**: Secure storage for app secrets (if needed)
 - **CloudWatch**: Logging and monitoring
 - **IAM Roles**: Secure access to AWS services
 
@@ -486,7 +492,7 @@ python -m src.data_preprocessing
 # Test model loading
 python -m src.model_loader
 
-# Test LLM predictor (requires API key)
+# Test LLM predictor (fine-tuned model)
 python -m src.llm_predictor
 ```
 
@@ -497,7 +503,7 @@ python -m src.llm_predictor
 - `src/prepare_finetuning_data.py`: Prepares dataset in JSONL format for LLM fine-tuning
 - `src/train_llm_finetune.py`: Fine-tunes Phi-2 model with LoRA
 - `src/llm_model_loader.py`: Utilities for loading fine-tuned Phi-2 model
-- `src/llm_predictor.py`: LLM prediction logic (supports both fine-tuned model and OpenAI API)
+- `src/llm_predictor.py`: LLM prediction logic (fine-tuned Phi-2 only)
 - `src/evaluate_llm.py`: Evaluates the LLM model on validation/test sets
 - `src/model_loader.py`: Utilities for loading saved baseline models
 - `app.py`: FastAPI service with prediction endpoints
@@ -514,10 +520,9 @@ python -m src.train_baseline
 ### LLM Predictor Not Available
 
 If LLM predictions fail, check:
-1. `OPENAI_API_KEY` is set in environment
-2. API key is valid
-3. You have sufficient API credits
-4. Rate limits haven't been exceeded
+1. Ensure the fine-tuned model is trained: `python -m src.train_llm_finetune`
+2. Confirm `models/phi2_lora/` exists with model files
+3. Verify GPU/CPU availability for inference
 
 ### XGBoost OpenMP Error (macOS)
 

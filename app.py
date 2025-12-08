@@ -43,24 +43,13 @@ async def lifespan(app: FastAPI):
     
     # Initialize LLM predictor (fine-tuned or OpenAI)
     try:
-        from src.config_loader import get_config
         cfg = get_config('llm_finetune')
         use_finetuned = cfg.get('use_finetuned', True)
         llm_predictor = LLMPredictor(use_finetuned=use_finetuned)
-        if use_finetuned:
-            print("Fine-tuned Phi-2 model initialized")
-        else:
-            print("OpenAI API client initialized")
+        print("Fine-tuned Phi-2 model initialized")
     except Exception as e:
         print(f"Warning: LLM predictor not initialized: {e}")
-        try:
-            cfg = get_config('llm_finetune')
-            if not cfg.get('use_finetuned', True):
-                print("LLM predictions will not be available until OPENAI_API_KEY is set")
-            else:
-                print("LLM predictions will not be available until fine-tuned model is trained")
-        except:
-            print("LLM predictions will not be available")
+        print("LLM predictions will not be available until fine-tuned model is trained")
     
     yield  # Application runs here
     
@@ -140,16 +129,11 @@ async def predict(request: PredictionRequest):
             )
         
         elif request.model_type == "llm":
-            # Use LLM model (fine-tuned or OpenAI)
+            # Use LLM model (fine-tuned)
             if llm_predictor is None:
-                cfg = get_config('llm_finetune')
-                if cfg.get('use_finetuned', True):
-                    detail_msg = "LLM predictor not available. Please train the fine-tuned model first."
-                else:
-                    detail_msg = "LLM predictor not available. Please set OPENAI_API_KEY environment variable."
                 raise HTTPException(
                     status_code=503,
-                    detail=detail_msg
+                    detail="LLM predictor not available. Please train the fine-tuned model first."
                 )
             
             prediction = llm_predictor.predict_from_dict(request.dict())

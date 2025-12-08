@@ -8,11 +8,11 @@ from peft import PeftModel
 
 # Handle imports for both module and script execution
 try:
-    from .config_loader import get_config, get_value
+    from .config_loader import get_config
 except ImportError:
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from src.config_loader import get_config, get_value
+    from src.config_loader import get_config
 
 
 def load_phi2_model(model_path=None, base_model_name=None, device=None):

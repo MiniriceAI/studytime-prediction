@@ -141,7 +141,7 @@ def evaluate_llm_model(data_path=None, save_results=False, use_finetuned=None):
     if save_results:
         script_dir = os.path.dirname(os.path.abspath(__file__))
         project_root = os.path.dirname(script_dir)
-        results_path_config = get_value('llm', 'results_path', 'models/llm_results.pkl')
+        results_path_config = get_value('llm_finetune', 'results_path', 'models/llm_results.pkl')
         if not os.path.isabs(results_path_config):
             models_dir = os.path.join(project_root, 'models')
             os.makedirs(models_dir, exist_ok=True)
