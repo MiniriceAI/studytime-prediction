@@ -15,17 +15,21 @@ A machine learning system that predicts how long a student will take to complete
 ```
 Uluru/
 ├── data/
-│   └── time_dataset.csv          # Training dataset
+│   ├── time_dataset.csv          # Training dataset
+│   └── finetuning/               # JSONL data for LLM fine-tuning
 ├── models/                       # Saved models (generated)
 │   ├── baseline_model.pkl
 │   ├── preprocessor.pkl
-│   └── *_results.pkl
+│   └── phi2_lora/                # Fine-tuned Phi-2 + LoRA weights
 ├── src/
 │   ├── data_preprocessing.py     # Data loading and feature engineering
+│   ├── prepare_finetuning_data.py# Convert CSV to JSONL for fine-tuning
 │   ├── train_baseline.py         # Baseline ML model training
-│   ├── evaluate_llm.py           # LLM evaluation script (fine-tuned model)
+│   ├── train_llm_finetune.py     # Fine-tune Phi-2 with LoRA
+│   ├── llm_model_loader.py       # Load fine-tuned Phi-2 model
 │   ├── llm_predictor.py          # LLM prediction (fine-tuned Phi-2)
-│   └── model_loader.py           # Model loading utilities
+│   ├── evaluate_llm.py           # LLM evaluation script (fine-tuned model)
+│   └── model_loader.py           # Baseline model loading utilities
 ├── terraform/                    # AWS infrastructure as code
 │   ├── main.tf
 │   ├── variables.tf
@@ -166,38 +170,31 @@ This will:
 
 **Expected Output:**
 ```
+✓ LoRA weights loaded
+✓ Fine-tuned Phi-2 model loaded
+Using fine-tuned Phi-2 model
+
+Evaluating on validation set...
+
+Validation Results:
+MAE: 7.17 minutes
+MAPE: 44.16%
+
+Evaluating on test set...
+
+Test Set Results:
+MAE: 14.60 minutes
+MAPE: 141.07%
+
 ==================================================
 LLM Model Evaluation Summary
 ==================================================
-Validation MAE: 6.97 minutes
-Validation MAPE: 34.83%
-Test MAE: 12.40 minutes
-Test MAPE: 98.76%
+Validation MAE: 7.17 minutes
+Validation MAPE: 44.16%
+Test MAE: 14.60 minutes
+Test MAPE: 141.07%
 ```
 
-**Note:** The fine-tuned model runs locally and does not require an API key.
-
-**Expected Output:**
-```
-Train set: X samples
-Validation set: Y samples
-Test set: Z samples
-
-Evaluating on validation set...
-Processed 5/Y validation samples...
-...
-
-Validation Results:
-MAE: X.XX minutes
-MAPE: X.XX%
-
-Evaluating on test set...
-...
-
-Test Set Results:
-MAE: X.XX minutes
-MAPE: X.XX%
-```
 
 ## Running the Prediction Service
 
@@ -217,7 +214,7 @@ Build and run with Docker:
 
 ```bash
 docker build -t studytime-prediction .
-docker run -p 8000:8000 -e OPENAI_API_KEY=your_key studytime-prediction
+docker run -p 8000:8000 studytime-prediction
 ```
 
 Or use docker-compose:
@@ -318,11 +315,6 @@ curl -X POST "http://localhost:8000/predict" \
     "device_type": "desktop",
     "time_of_day": "morning"
   }'
-```
-
-**With pretty JSON output:**
-```bash
-curl -s -X POST "http://localhost:8000/predict" -H "Content-Type: application/json" -d '{"model_type": "baseline", "student_id": "s001", "grade_level": 3, "student_type": "fast", "task_type": "math_mcq", "difficulty": 2, "tokens": "Solve 12 multiple-choice math questions focusing on addition and subtraction.", "device_type": "desktop", "time_of_day": "morning"}' | python -m json.tool
 ```
 
 ## Evaluation Results

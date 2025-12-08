@@ -3,9 +3,6 @@ services:
     build: .
     ports:
       - "8000:8000"
-    environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - MODEL_S3_BUCKET=${MODEL_S3_BUCKET:-}
     volumes:
       - ./models:/app/models
       - ./data:/app/data
