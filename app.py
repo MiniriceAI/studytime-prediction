@@ -13,11 +13,16 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
 
 from src.model_loader import predict_baseline
 from src.llm_predictor import LLMPredictor
+from src.config_loader import get_value
+
+# Load API config
+api_title = get_value('api', 'title', 'StudyTime Prediction API')
+api_version = get_value('api', 'version', '1.0.0')
 
 app = FastAPI(
-    title="Student Assignment Time Prediction API",
+    title=api_title,
     description="Predict how long a student will take to complete an assignment",
-    version="1.0.0"
+    version=api_version
 )
 
 # Global model instances (loaded once at startup)
@@ -140,8 +145,8 @@ async def predict(request: PredictionRequest):
 async def root():
     """Root endpoint with API information."""
     return {
-        "message": "Student Assignment Time Prediction API",
-        "version": "1.0.0",
+        "message": api_title,
+        "version": api_version,
         "endpoints": {
             "health": "/health",
             "predict": "/predict",
@@ -152,5 +157,7 @@ async def root():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    api_host = get_value('api', 'host', '0.0.0.0')
+    api_port = get_value('api', 'port', 8000)
+    uvicorn.run(app, host=api_host, port=api_port)
 

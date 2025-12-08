@@ -11,10 +11,12 @@ import xgboost as xgb
 # Handle imports for both module and script execution
 try:
     from .data_preprocessing import load_data, preprocess_data, split_data
+    from .config_loader import get_value
 except ImportError:
     # If relative import fails, try absolute import (when running as script)
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from src.data_preprocessing import load_data, preprocess_data, split_data
+    from src.config_loader import get_value
 
 
 def train_baseline_model(X_train, y_train, X_val, y_val, model_path='models/baseline_model.pkl'):
@@ -31,13 +33,20 @@ def train_baseline_model(X_train, y_train, X_val, y_val, model_path='models/base
     Returns:
         Trained model
     """
+    # Load config values
+    n_estimators = get_value('model', 'n_estimators', 100)
+    max_depth = get_value('model', 'max_depth', 6)
+    learning_rate = get_value('model', 'learning_rate', 0.1)
+    random_state = get_value('model', 'random_state', 42)
+    objective = get_value('model', 'objective', 'reg:squarederror')
+    
     # Initialize XGBoost regressor
     model = xgb.XGBRegressor(
-        n_estimators=100,
-        max_depth=6,
-        learning_rate=0.1,
-        random_state=42,
-        objective='reg:squarederror'
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        learning_rate=learning_rate,
+        random_state=random_state,
+        objective=objective
     )
     
     # Train the model

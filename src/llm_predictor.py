@@ -7,20 +7,34 @@ import re
 from typing import Optional, Dict
 from openai import OpenAI
 
+# Handle imports for both module and script execution
+try:
+    from .config_loader import get_value
+except ImportError:
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from src.config_loader import get_value
+
 
 class LLMPredictor:
     """LLM-based predictor with rate limiting."""
     
-    def __init__(self, api_key: Optional[str] = None, model: str = "gpt-3.5-turbo", 
-                 rate_limit: int = 60):
+    def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None, 
+                 rate_limit: Optional[int] = None):
         """
         Initialize LLM predictor.
         
         Args:
             api_key: OpenAI API key (if None, reads from OPENAI_API_KEY env var)
-            model: OpenAI model to use
-            rate_limit: Maximum requests per minute
+            model: OpenAI model to use (if None, uses config)
+            rate_limit: Maximum requests per minute (if None, uses config)
         """
+        # Load from config if not provided
+        if model is None:
+            model = get_value('llm', 'model', 'gpt-3.5-turbo')
+        if rate_limit is None:
+            rate_limit = get_value('llm', 'rate_limit', 60)
+        
         self.api_key = api_key or os.getenv('OPENAI_API_KEY')
         if not self.api_key:
             raise ValueError("OpenAI API key not provided. Set OPENAI_API_KEY environment variable.")
@@ -116,6 +130,10 @@ Estimate how many minutes this will take. Respond with only a number (no units, 
         )
         
         try:
+            # Get config values
+            temperature = get_value('llm', 'temperature', 0.3)
+            max_tokens = get_value('llm', 'max_tokens', 10)
+            
             # Call OpenAI API
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -123,8 +141,8 @@ Estimate how many minutes this will take. Respond with only a number (no units, 
                     {"role": "system", "content": "You are an expert at estimating how long students take to complete educational assignments. Always respond with only a number."},
                     {"role": "user", "content": prompt}
                 ],
-                temperature=0.3,  # Lower temperature for more consistent results
-                max_tokens=10
+                temperature=temperature,
+                max_tokens=max_tokens
             )
             
             response_text = response.choices[0].message.content.strip()

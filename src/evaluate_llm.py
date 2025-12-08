@@ -16,11 +16,13 @@ import joblib
 try:
     from .llm_predictor import LLMPredictor
     from .data_preprocessing import load_data
+    from .config_loader import get_value
 except ImportError:
     # If relative import fails, try absolute import (when running as script)
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from src.llm_predictor import LLMPredictor
     from src.data_preprocessing import load_data
+    from src.config_loader import get_value
 
 
 def evaluate_llm_model(data_path=None, save_results=False):
@@ -42,7 +44,11 @@ def evaluate_llm_model(data_path=None, save_results=False):
     if data_path is None:
         script_dir = os.path.dirname(os.path.abspath(__file__))
         project_root = os.path.dirname(script_dir)
-        data_path = os.path.join(project_root, 'data', 'time_dataset.csv')
+        default_path = get_value('data', 'data_path', 'data/time_dataset.csv')
+        if not os.path.isabs(default_path):
+            data_path = os.path.join(project_root, default_path)
+        else:
+            data_path = default_path
     
     # Load data
     df = load_data(data_path)
@@ -51,14 +57,20 @@ def evaluate_llm_model(data_path=None, save_results=False):
     # Use the same random state as baseline model
     from sklearn.model_selection import train_test_split
     
+    # Get config values
+    test_size = get_value('data', 'test_size', 0.15)
+    val_size = get_value('data', 'val_size', 0.15)
+    random_state = get_value('data', 'random_state', 42)
+    
     # Split train+val vs test
     df_temp, df_test = train_test_split(
-        df, test_size=0.15, random_state=42
+        df, test_size=test_size, random_state=random_state
     )
     
     # Split train vs val
+    val_size_adjusted = val_size / (1 - test_size)  # Adjust for remaining data
     df_train, df_val = train_test_split(
-        df_temp, test_size=0.1765, random_state=42  # 0.15 / 0.85 ≈ 0.1765
+        df_temp, test_size=val_size_adjusted, random_state=random_state
     )
     
     print(f"Train set: {len(df_train)} samples")
@@ -125,9 +137,13 @@ def evaluate_llm_model(data_path=None, save_results=False):
     if save_results:
         script_dir = os.path.dirname(os.path.abspath(__file__))
         project_root = os.path.dirname(script_dir)
-        models_dir = os.path.join(project_root, 'models')
-        os.makedirs(models_dir, exist_ok=True)
-        results_path = os.path.join(models_dir, 'llm_results.pkl')
+        results_path_config = get_value('llm', 'results_path', 'models/llm_results.pkl')
+        if not os.path.isabs(results_path_config):
+            models_dir = os.path.join(project_root, 'models')
+            os.makedirs(models_dir, exist_ok=True)
+            results_path = os.path.join(models_dir, os.path.basename(results_path_config))
+        else:
+            results_path = results_path_config
         joblib.dump(results, results_path)
         print(f"\nResults saved to {results_path}")
     

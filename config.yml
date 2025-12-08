@@ -1,0 +1,36 @@
+# StudyTime Prediction System Configuration
+
+# Data preprocessing and splitting
+data:
+  data_path: "data/time_dataset.csv"
+  test_size: 0.15
+  val_size: 0.15
+  random_state: 42
+  preprocessor_path: "models/preprocessor.pkl"
+
+# Baseline ML model (XGBoost) configuration
+model:
+  model_path: "models/baseline_model.pkl"
+  results_path: "models/baseline_results.pkl"
+  n_estimators: 100
+  max_depth: 6
+  learning_rate: 0.1
+  random_state: 42
+  objective: "reg:squarederror"
+
+# LLM predictor configuration
+llm:
+  model: "gpt-3.5-turbo"
+  rate_limit: 60  # requests per minute
+  temperature: 0.3
+  max_tokens: 10
+  results_path: "models/llm_results.pkl"
+  save_results: false
+
+# API service configuration
+api:
+  host: "0.0.0.0"
+  port: 8000
+  title: "StudyTime Prediction API"
+  version: "1.0.0"
+

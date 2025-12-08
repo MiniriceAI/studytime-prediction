@@ -9,6 +9,14 @@ from sklearn.compose import ColumnTransformer
 import joblib
 import os
 
+# Handle imports for both module and script execution
+try:
+    from .config_loader import get_config, get_value
+except ImportError:
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from src.config_loader import get_config, get_value
+
 
 def load_data(data_path):
     """Load the dataset from CSV file."""
@@ -198,20 +206,27 @@ def preprocess_data(df, save_preprocessor=True, preprocessor_path='models/prepro
     return X_processed, y, preprocessor, feature_names
 
 
-def split_data(X, y, test_size=0.15, val_size=0.15, random_state=42):
+def split_data(X, y, test_size=None, val_size=None, random_state=None):
     """
     Split data into train, validation, and test sets.
     
     Args:
         X: Feature matrix
         y: Target vector
-        test_size: Proportion of test set
-        val_size: Proportion of validation set (from remaining after test split)
-        random_state: Random seed
+        test_size: Proportion of test set (if None, uses config)
+        val_size: Proportion of validation set (if None, uses config)
+        random_state: Random seed (if None, uses config)
     
     Returns:
         X_train, X_val, X_test, y_train, y_val, y_test
     """
+    # Load from config if not provided
+    if test_size is None:
+        test_size = get_value('data', 'test_size', 0.15)
+    if val_size is None:
+        val_size = get_value('data', 'val_size', 0.15)
+    if random_state is None:
+        random_state = get_value('data', 'random_state', 42)
     # First split: train+val vs test
     X_temp, X_test, y_temp, y_test = train_test_split(
         X, y, test_size=test_size, random_state=random_state
@@ -232,7 +247,7 @@ def split_data(X, y, test_size=0.15, val_size=0.15, random_state=42):
 
 if __name__ == "__main__":
     # Example usage
-    data_path = 'data/time_dataset.csv'
+    data_path = get_value('data', 'data_path', 'data/time_dataset.csv')
     df = load_data(data_path)
     print(f"Loaded {len(df)} samples")
     print(f"\nData shape: {df.shape}")

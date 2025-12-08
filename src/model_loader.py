@@ -7,17 +7,27 @@ import sys
 import numpy as np
 from typing import Dict, Any, Optional
 
+# Handle imports for both module and script execution
+try:
+    from .config_loader import get_value
+except ImportError:
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from src.config_loader import get_value
 
-def load_baseline_model(model_path: str = 'models/baseline_model.pkl'):
+
+def load_baseline_model(model_path: str = None):
     """
     Load the trained baseline model.
     
     Args:
-        model_path: Path to saved model
+        model_path: Path to saved model (if None, uses config)
     
     Returns:
         Loaded model
     """
+    if model_path is None:
+        model_path = get_value('model', 'model_path', 'models/baseline_model.pkl')
+    
     if not os.path.exists(model_path):
         raise FileNotFoundError(f"Model file not found: {model_path}")
     
@@ -25,16 +35,19 @@ def load_baseline_model(model_path: str = 'models/baseline_model.pkl'):
     return model
 
 
-def load_preprocessor(preprocessor_path: str = 'models/preprocessor.pkl'):
+def load_preprocessor(preprocessor_path: str = None):
     """
     Load the preprocessing pipeline.
     
     Args:
-        preprocessor_path: Path to saved preprocessor
+        preprocessor_path: Path to saved preprocessor (if None, uses config)
     
     Returns:
         Dictionary with preprocessor and metadata
     """
+    if preprocessor_path is None:
+        preprocessor_path = get_value('data', 'preprocessor_path', 'models/preprocessor.pkl')
+    
     if not os.path.exists(preprocessor_path):
         raise FileNotFoundError(f"Preprocessor file not found: {preprocessor_path}")
     
@@ -93,20 +106,20 @@ def preprocess_single_sample(data: Dict[str, Any], preprocessor_data: Dict) -> n
 
 
 def predict_baseline(data: Dict[str, Any], 
-                    model_path: str = 'models/baseline_model.pkl',
-                    preprocessor_path: str = 'models/preprocessor.pkl') -> float:
+                    model_path: str = None,
+                    preprocessor_path: str = None) -> float:
     """
     Make a prediction using the baseline model.
     
     Args:
         data: Dictionary with feature values
-        model_path: Path to saved model
-        preprocessor_path: Path to saved preprocessor
+        model_path: Path to saved model (if None, uses config)
+        preprocessor_path: Path to saved preprocessor (if None, uses config)
     
     Returns:
         Predicted time in minutes
     """
-    # Load model and preprocessor
+    # Load model and preprocessor (will use config if paths are None)
     model = load_baseline_model(model_path)
     preprocessor_data = load_preprocessor(preprocessor_path)
     
