@@ -1,4 +1,4 @@
-# Dockerfile for Student Assignment Time Prediction Service
+# Dockerfile for StudyTime Prediction Service
 FROM python:3.9-slim
 
 # Set working directory
@@ -7,6 +7,7 @@ WORKDIR /app
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
     gcc \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements first for better caching
@@ -19,18 +20,19 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY config.yml .
 
 # Copy application code
-COPY . .
+COPY src/ ./src/
+COPY app.py .
 
-# Create models directory if it doesn't exist
-RUN mkdir -p models
+# Create necessary directories
+RUN mkdir -p models data
 
-# Expose port
+# Expose port (default, can be overridden via config.yml or env)
 EXPOSE 8000
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
 
 # Run the application
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
-
+# Note: Host and port are read from config.yml or can be overridden via environment variables
+CMD ["python", "app.py"]

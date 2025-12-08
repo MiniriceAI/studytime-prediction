@@ -27,11 +27,17 @@ ENV/
 .venv
 
 # Models and data
-models/*.pkl
-models/*.joblib
-data/processed_data.npz
+# First exclude all .pkl files
 *.pkl
 *.joblib
+# Then explicitly include the required model files
+!models/baseline_model.pkl
+!models/preprocessor.pkl
+# Exclude other files in models directory
+models/baseline_results.pkl
+models/llm_results.pkl
+models/*.joblib
+data/processed_data.npz
 
 # Environment variables
 .env

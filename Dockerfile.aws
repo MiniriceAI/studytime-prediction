@@ -1,0 +1,53 @@
+# Dockerfile for AWS ECS deployment with S3 model download
+FROM python:3.9-slim
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies including AWS CLI
+RUN apt-get update && apt-get install -y \
+    gcc \
+    curl \
+    unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install AWS CLI v2
+RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip" \
+    && unzip awscliv2.zip \
+    && ./aws/install \
+    && rm -rf awscliv2.zip aws/
+
+# Copy requirements first for better caching
+COPY requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy configuration file
+COPY config.yml .
+
+# Copy application code
+COPY src/ ./src/
+COPY app.py .
+COPY download_models.sh .
+
+# Make download script executable
+RUN chmod +x download_models.sh
+
+# Create necessary directories
+RUN mkdir -p models data
+
+# Expose port
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+
+# Entrypoint script that downloads models from S3 before starting the app
+COPY docker-entrypoint.sh .
+RUN chmod +x docker-entrypoint.sh
+
+ENTRYPOINT ["./docker-entrypoint.sh"]
+CMD ["python", "app.py"]
+

@@ -55,13 +55,16 @@ async def startup_event():
     """Initialize models on startup."""
     global baseline_model_loaded, llm_predictor
     
-    # Check if baseline model exists
-    baseline_model_path = 'models/baseline_model.pkl'
+    # Check if baseline model exists (use config path)
+    from src.config_loader import get_value
+    baseline_model_path = get_value('model', 'model_path', 'models/baseline_model.pkl')
+    
     if os.path.exists(baseline_model_path):
         baseline_model_loaded = True
-        print("Baseline model will be loaded on first prediction request")
+        print(f"Baseline model found at {baseline_model_path} - will be loaded on first prediction request")
     else:
         print(f"Warning: Baseline model not found at {baseline_model_path}")
+        print("Note: For AWS deployment, ensure models are downloaded from S3 before starting the service")
     
     # Initialize LLM predictor if API key is available
     try:
@@ -96,12 +99,15 @@ async def predict(request: PredictionRequest):
     try:
         if request.model_type == "baseline":
             # Use baseline ML model
+            from src.config_loader import get_value
+            baseline_model_path = get_value('model', 'model_path', 'models/baseline_model.pkl')
+            
             if not baseline_model_loaded:
                 # Try to load model
-                if not os.path.exists('models/baseline_model.pkl'):
+                if not os.path.exists(baseline_model_path):
                     raise HTTPException(
                         status_code=503,
-                        detail="Baseline model not found. Please train the model first."
+                        detail=f"Baseline model not found at {baseline_model_path}. Please ensure model is available."
                     )
             
             prediction = predict_baseline(request.dict())
