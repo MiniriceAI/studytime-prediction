@@ -1,5 +1,85 @@
 # Changelog
 
+## Session Summary - LLM Fine-tuning Implementation with Phi-2 and LoRA
+
+**Date**: 2024-12-08
+**Session Purpose**: Upgrade LLM solution from prompt-based OpenAI API to lightweight fine-tuning using Phi-2 (2.7B) model with LoRA
+
+**Completed Tasks**:
+
+1. **Dependencies and Environment Setup**
+   - Added `transformers>=4.35.0`, `peft>=0.7.0`, `torch>=2.0.0`, `accelerate>=0.24.0`, `bitsandbytes>=0.41.0`, `datasets>=2.14.0` to `requirements.txt`
+
+2. **Dataset Preparation**
+   - Created `src/prepare_finetuning_data.py` to convert CSV dataset to JSONL format
+   - Formats data as instruction-output pairs compatible with Phi-2
+   - Creates train/validation splits using existing split logic
+
+3. **Fine-tuning Script**
+   - Created `src/train_llm_finetune.py` for training Phi-2 with LoRA
+   - Configures LoRA with r=8, alpha=16, targeting attention and dense layers
+   - Supports 3-5 epochs with configurable batch size and learning rate
+   - Saves fine-tuned model to `models/phi2_lora/`
+
+4. **Model Loading Utility**
+   - Created `src/llm_model_loader.py` for loading Phi-2 base model and LoRA weights
+   - Handles device placement (CPU/GPU) and model quantization support
+
+5. **LLM Predictor Refactoring**
+   - Updated `src/llm_predictor.py` to support both fine-tuned and OpenAI API modes
+   - Fine-tuned mode uses local inference with Phi-2 model
+   - OpenAI mode kept for backward compatibility
+   - Automatic fallback configuration support
+
+6. **Configuration Updates**
+   - Added `llm_finetune` section to `config.yml` with all fine-tuning parameters
+   - Kept existing `llm` section for OpenAI API backward compatibility
+
+7. **Evaluation Script Updates**
+   - Updated `src/evaluate_llm.py` to work with fine-tuned model
+   - Removed OpenAI API key requirement for fine-tuned mode
+   - Supports both evaluation modes
+
+8. **API Service Updates**
+   - Updated `app.py` to load fine-tuned model at startup
+   - Improved error messages for both fine-tuned and OpenAI modes
+   - Updated health check to reflect model availability
+
+9. **Documentation Updates**
+   - Updated README.md with fine-tuning instructions
+   - Added training steps for Phi-2 with LoRA
+   - Updated model comparison section
+   - Added hardware requirements (GPU recommended)
+   - Updated troubleshooting section
+
+**Key Decisions**:
+- **Phi-2 Model**: Small (2.7B parameters), efficient, good for fine-tuning
+- **LoRA**: Parameter-efficient, only trains ~1% of parameters
+- **Backward Compatibility**: OpenAI API option remains available via config
+- **Training Steps**: 3-5 epochs sufficient for small dataset
+- **Local Inference**: Eliminates API costs and rate limits
+
+**Technical Stack**:
+- Hugging Face Transformers
+- PEFT (Parameter-Efficient Fine-Tuning)
+- PyTorch
+- Phi-2 (Microsoft)
+
+**Files Created**:
+- `src/prepare_finetuning_data.py` - Dataset preparation
+- `src/train_llm_finetune.py` - Fine-tuning script
+- `src/llm_model_loader.py` - Model loading utilities
+
+**Files Modified**:
+- `src/llm_predictor.py` - Support fine-tuned model inference
+- `src/evaluate_llm.py` - Use fine-tuned model
+- `app.py` - Load fine-tuned model at startup
+- `config.yml` - Add fine-tuning configuration
+- `requirements.txt` - Add new dependencies
+- `README.md` - Update documentation
+
+---
+
 ## Session Summary - Model Files Added to Repository and Docker Fixes
 
 **Date**: 2024-12-08

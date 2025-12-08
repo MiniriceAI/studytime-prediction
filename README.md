@@ -5,7 +5,7 @@ A machine learning system that predicts how long a student will take to complete
 ## Features
 
 - **Baseline ML Model**: XGBoost regressor trained on student and task features
-- **LLM-Based Model**: Prompt-based predictions using OpenAI GPT models
+- **LLM-Based Model**: Fine-tuned Phi-2 (2.7B) model with LoRA for efficient parameter-efficient fine-tuning
 - **Unified API**: Single endpoint supporting both model types
 - **AWS Deployment**: Complete Terraform configuration for ECS + ALB deployment
 - **Docker Support**: Containerized service for easy deployment
@@ -43,7 +43,8 @@ Uluru/
 ### Prerequisites
 
 - Python 3.9+
-- OpenAI API key (for LLM predictions)
+- GPU recommended (for fine-tuning, CPU inference is possible but slower)
+- Optional: OpenAI API key (only if using OpenAI API mode instead of fine-tuned model)
 
 ### Setup
 
@@ -121,32 +122,54 @@ MAE: X.XX minutes
 MAPE: X.XX%
 ```
 
-### LLM-Based Model
+### LLM-Based Model (Fine-tuned Phi-2)
 
-Evaluate the LLM model on the validation/test set:
+The LLM model uses a fine-tuned Phi-2 (2.7B) model with LoRA for efficient parameter-efficient fine-tuning.
+
+#### 1. Prepare Fine-tuning Data
+
+Convert the dataset to JSONL format for fine-tuning:
+
+```bash
+# From project root directory
+python -m src.prepare_finetuning_data
+```
+
+This creates `data/finetuning/train.jsonl` and `data/finetuning/val.jsonl`.
+
+#### 2. Fine-tune the Model
+
+Train the Phi-2 model with LoRA:
+
+```bash
+# From project root directory
+python -m src.train_llm_finetune
+```
+
+**Note:** Training requires a GPU for reasonable speed (CPU is possible but very slow). The model will be saved to `models/phi2_lora/`.
+
+**Training Configuration:**
+- Model: Phi-2 (2.7B parameters)
+- Method: LoRA (Low-Rank Adaptation)
+- Epochs: 3 (configurable in `config.yml`)
+- Batch size: 4 (adjustable based on GPU memory)
+
+#### 3. Evaluate the Model
+
+Evaluate the fine-tuned model on validation/test sets:
 
 ```bash
 # From project root directory
 python -m src.evaluate_llm
 ```
 
-Or:
-
-```bash
-cd src && python evaluate_llm.py && cd ..
-```
-
-**Note:** This requires `OPENAI_API_KEY` to be set in your environment.
-
 This will:
-- Load the dataset
-- Query OpenAI API for each validation/test sample
+- Load the fine-tuned model
+- Evaluate on validation and test sets
 - Calculate MAE and MAPE metrics
 - Optionally save results to `models/llm_results.pkl` (disabled by default)
 
-**Note:** Results saving is optional. To save predictions for later analysis, modify `src/evaluate_llm.py` to set `save_results=True` when calling `evaluate_llm_model()`.
-
-**Important:** This script evaluates the LLM model performance but does NOT train it. The LLM (GPT) is already pre-trained and we only use it via API calls. The dataset is used solely for evaluation purposes.
+**Note:** The fine-tuned model runs locally and does not require an API key. If you want to use OpenAI API instead, set `use_finetuned: false` in `config.yml` under `llm_finetune` section.
 
 **Expected Output:**
 ```
@@ -332,16 +355,17 @@ After training both models, you can compare their performance:
   - Requires training data
   - May not capture complex reasoning
 
-**LLM Model (OpenAI GPT):**
+**LLM Model (Fine-tuned Phi-2):**
 - **Pros:**
   - Can leverage task description semantics
-  - No training required
-  - Potentially better for novel task types
+  - Local inference (no API dependencies)
+  - No API costs or rate limits
+  - Fine-tuned specifically for this task
 - **Cons:**
-  - Slower inference (API call latency)
-  - Requires API key and internet connection
-  - Higher operational cost per prediction
-  - Rate limits apply
+  - Requires training (one-time setup)
+  - Slower inference than baseline (but faster than API calls)
+  - Requires GPU for training (CPU inference possible)
+  - Model file size (~5-10 GB for base model + LoRA weights)
 
 ### Expected Performance
 
@@ -470,9 +494,12 @@ python -m src.llm_predictor
 
 - `src/data_preprocessing.py`: Handles data loading, feature engineering, and train/val/test splits
 - `src/train_baseline.py`: Trains and evaluates the XGBoost model
-- `src/evaluate_llm.py`: Evaluates the LLM model on validation/test sets (note: does not train the LLM, only evaluates it)
-- `src/llm_predictor.py`: LLM prediction logic with rate limiting
-- `src/model_loader.py`: Utilities for loading saved models
+- `src/prepare_finetuning_data.py`: Prepares dataset in JSONL format for LLM fine-tuning
+- `src/train_llm_finetune.py`: Fine-tunes Phi-2 model with LoRA
+- `src/llm_model_loader.py`: Utilities for loading fine-tuned Phi-2 model
+- `src/llm_predictor.py`: LLM prediction logic (supports both fine-tuned model and OpenAI API)
+- `src/evaluate_llm.py`: Evaluates the LLM model on validation/test sets
+- `src/model_loader.py`: Utilities for loading saved baseline models
 - `app.py`: FastAPI service with prediction endpoints
 
 ## Troubleshooting
