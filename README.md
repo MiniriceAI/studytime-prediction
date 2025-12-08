@@ -1,4 +1,4 @@
-# Student Assignment Completion Time Prediction System
+# StudyTime Prediction
 
 A machine learning system that predicts how long a student will take to complete an assignment using both traditional ML (XGBoost) and LLM-based (OpenAI GPT) approaches. The system is exposed through a unified FastAPI service with AWS deployment capabilities.
 
@@ -187,8 +187,8 @@ The service will be available at `http://localhost:8000`
 Build and run with Docker:
 
 ```bash
-docker build -t student-time-prediction .
-docker run -p 8000:8000 -e OPENAI_API_KEY=your_key student-time-prediction
+docker build -t studytime-prediction .
+docker run -p 8000:8000 -e OPENAI_API_KEY=your_key studytime-prediction
 ```
 
 Or use docker-compose:
@@ -250,9 +250,7 @@ curl http://localhost:8000/health
 
 ### Example Requests
 
-**Using curl (Baseline Model):**
-
-Multi-line format:
+**Baseline Model:**
 ```bash
 curl -X POST "http://localhost:8000/predict" \
   -H "Content-Type: application/json" \
@@ -269,14 +267,7 @@ curl -X POST "http://localhost:8000/predict" \
   }'
 ```
 
-One-liner format:
-```bash
-curl -X POST "http://localhost:8000/predict" -H "Content-Type: application/json" -d '{"model_type": "baseline", "student_id": "s001", "grade_level": 3, "student_type": "fast", "task_type": "math_mcq", "difficulty": 2, "tokens": "Solve 12 multiple-choice math questions focusing on addition and subtraction.", "device_type": "desktop", "time_of_day": "morning"}'
-```
-
-**Using curl (LLM Model):**
-
-Multi-line format:
+**LLM Model:**
 ```bash
 curl -X POST "http://localhost:8000/predict" \
   -H "Content-Type: application/json" \
@@ -293,35 +284,9 @@ curl -X POST "http://localhost:8000/predict" \
   }'
 ```
 
-One-liner format:
-```bash
-curl -X POST "http://localhost:8000/predict" -H "Content-Type: application/json" -d '{"model_type": "llm", "student_id": "s001", "grade_level": 3, "student_type": "fast", "task_type": "math_mcq", "difficulty": 2, "tokens": "Solve 12 multiple-choice math questions focusing on addition and subtraction.", "device_type": "desktop", "time_of_day": "morning"}'
-```
-
 **With pretty JSON output:**
 ```bash
 curl -s -X POST "http://localhost:8000/predict" -H "Content-Type: application/json" -d '{"model_type": "baseline", "student_id": "s001", "grade_level": 3, "student_type": "fast", "task_type": "math_mcq", "difficulty": 2, "tokens": "Solve 12 multiple-choice math questions focusing on addition and subtraction.", "device_type": "desktop", "time_of_day": "morning"}' | python -m json.tool
-```
-
-**Using Python:**
-```python
-import requests
-
-url = "http://localhost:8000/predict"
-data = {
-    "model_type": "baseline",
-    "student_id": "s001",
-    "grade_level": 3,
-    "student_type": "fast",
-    "task_type": "math_mcq",
-    "difficulty": 2,
-    "tokens": "Solve 12 multiple-choice math questions focusing on addition and subtraction.",
-    "device_type": "desktop",
-    "time_of_day": "morning"
-}
-
-response = requests.post(url, json=data)
-print(response.json())
 ```
 
 ## Evaluation Results
@@ -398,22 +363,22 @@ Performance will vary based on dataset size and characteristics. Typical results
 aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin <account-id>.dkr.ecr.us-east-1.amazonaws.com
 
 # Build image
-docker build -t student-time-prediction .
+docker build -t studytime-prediction .
 
 # Tag and push
-docker tag student-time-prediction:latest <account-id>.dkr.ecr.us-east-1.amazonaws.com/student-time-prediction:latest
-docker push <account-id>.dkr.ecr.us-east-1.amazonaws.com/student-time-prediction:latest
+docker tag studytime-prediction:latest <account-id>.dkr.ecr.us-east-1.amazonaws.com/studytime-prediction:latest
+docker push <account-id>.dkr.ecr.us-east-1.amazonaws.com/studytime-prediction:latest
 ```
 
 2. **Upload model files to S3:**
 
 ```bash
 # Create S3 bucket (or use existing)
-aws s3 mb s3://student-time-prediction-models-dev
+aws s3 mb s3://studytime-prediction-models-dev
 
 # Upload models
-aws s3 cp models/baseline_model.pkl s3://student-time-prediction-models-dev/models/baseline_model.pkl
-aws s3 cp models/preprocessor.pkl s3://student-time-prediction-models-dev/models/preprocessor.pkl
+aws s3 cp models/baseline_model.pkl s3://studytime-prediction-models-dev/models/baseline_model.pkl
+aws s3 cp models/preprocessor.pkl s3://studytime-prediction-models-dev/models/preprocessor.pkl
 ```
 
 3. **Configure Terraform:**

@@ -1,9 +1,9 @@
 # Changelog
 
-## Session Summary - File Renaming and Clarification
+## Session Summary - File Renaming and Documentation Simplification
 
 ### Session Purpose
-Rename `train_llm.py` to `evaluate_llm.py` to accurately reflect that it evaluates (not trains) the LLM model, and update all related references.
+Rename `train_llm.py` to `evaluate_llm.py` to accurately reflect that it evaluates (not trains) the LLM model, and simplify README documentation.
 
 ### Completed Tasks
 
@@ -16,6 +16,7 @@ Rename `train_llm.py` to `evaluate_llm.py` to accurately reflect that it evaluat
    - Updated all references in README.md
    - Updated all references in Changelog.md
    - Added note explaining that LLM is not trained, only evaluated
+   - Simplified "Example Requests" section: removed Python examples, kept only curl commands
 
 ### Key Clarifications
 
