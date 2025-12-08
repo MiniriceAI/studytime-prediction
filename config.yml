@@ -18,14 +18,19 @@ model:
   random_state: 42
   objective: "reg:squarederror"
 
-# LLM predictor configuration
-llm:
-  model: "gpt-3.5-turbo"
-  rate_limit: 60  # requests per minute
+# Fine-tuned LLM configuration
+llm_finetune:
+  model_name: "microsoft/phi-2"
+  model_path: "models/phi2_lora"
+  use_finetuned: true
+  lora_r: 8
+  lora_alpha: 16
+  max_new_tokens: 10
   temperature: 0.3
-  max_tokens: 10
+  batch_size: 4
+  learning_rate: 2.0e-4
+  num_epochs: 3
   results_path: "models/llm_results.pkl"
-  save_results: false
 
 # API service configuration
 api:

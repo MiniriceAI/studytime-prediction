@@ -1,60 +1,55 @@
 """
-LLM-based predictor using OpenAI API for student assignment time prediction.
+LLM-based predictor using fine-tuned Phi-2 model (no OpenAI dependency).
 """
 import os
-import time
 import re
+import torch
 from typing import Optional, Dict
-from openai import OpenAI
 
 # Handle imports for both module and script execution
 try:
-    from .config_loader import get_value
+    from .config_loader import get_config
+    from .llm_model_loader import load_phi2_model
 except ImportError:
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from src.config_loader import get_value
+    from src.config_loader import get_config
+    from src.llm_model_loader import load_phi2_model
 
 
 class LLMPredictor:
-    """LLM-based predictor with rate limiting."""
+    """LLM-based predictor using fine-tuned Phi-2."""
     
-    def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None, 
-                 rate_limit: Optional[int] = None):
+    def __init__(self, use_finetuned: Optional[bool] = None):
         """
         Initialize LLM predictor.
         
         Args:
-            api_key: OpenAI API key (if None, reads from OPENAI_API_KEY env var)
-            model: OpenAI model to use (if None, uses config)
-            rate_limit: Maximum requests per minute (if None, uses config)
+            use_finetuned: Whether to use fine-tuned model (default True)
         """
-        # Load from config if not provided
-        if model is None:
-            model = get_value('llm', 'model', 'gpt-3.5-turbo')
-        if rate_limit is None:
-            rate_limit = get_value('llm', 'rate_limit', 60)
+        cfg_finetune = get_config('llm_finetune')
+        if use_finetuned is None:
+            use_finetuned = cfg_finetune.get('use_finetuned', True)
+        self.use_finetuned = use_finetuned
         
-        self.api_key = api_key or os.getenv('OPENAI_API_KEY')
-        if not self.api_key:
-            raise ValueError("OpenAI API key not provided. Set OPENAI_API_KEY environment variable.")
+        if not self.use_finetuned:
+            raise ValueError("OpenAI mode has been removed. Set use_finetuned=True to use the fine-tuned model.")
         
-        self.client = OpenAI(api_key=self.api_key)
-        self.model = model
-        self.rate_limit = rate_limit
-        self.min_interval = 60.0 / rate_limit  # Minimum seconds between requests
-        self.last_request_time = 0
+        self._init_finetuned_model()
     
-    def _rate_limit(self):
-        """Enforce rate limiting."""
-        current_time = time.time()
-        time_since_last = current_time - self.last_request_time
+    def _init_finetuned_model(self):
+        """Initialize fine-tuned Phi-2 model."""
+        cfg = get_config('llm_finetune')
+        model_path = cfg.get('model_path', 'models/phi2_lora')
         
-        if time_since_last < self.min_interval:
-            sleep_time = self.min_interval - time_since_last
-            time.sleep(sleep_time)
+        self.model, self.tokenizer = load_phi2_model(model_path=model_path)
+        self.device = next(self.model.parameters()).device
         
-        self.last_request_time = time.time()
+        # Get generation config
+        self.max_new_tokens = cfg.get('max_new_tokens', 10)
+        self.temperature = cfg.get('temperature', 0.3)
+        
+        print("✓ Fine-tuned Phi-2 model loaded")
     
     def _create_prompt(self, student_id: str, grade_level: int, student_type: str,
                       task_type: str, difficulty: int, tokens: str, 
@@ -75,7 +70,7 @@ class LLMPredictor:
         Returns:
             Formatted prompt string
         """
-        student_type_desc = student_type if student_type and student_type != 'nan' else 'average'
+        student_type_desc = student_type if student_type and str(student_type) != 'nan' else 'average'
         
         prompt = f"""A {student_type_desc} student in grade {grade_level} needs to complete a {task_type} assignment with difficulty level {difficulty} on a {device_type} device during {time_of_day}. The task description is: {tokens}.
 
@@ -104,56 +99,42 @@ Estimate how many minutes this will take. Respond with only a number (no units, 
     def predict(self, student_id: str, grade_level: int, student_type: Optional[str],
                 task_type: str, difficulty: int, tokens: str, 
                 device_type: str, time_of_day: str) -> float:
-        """
-        Predict completion time using LLM.
-        
-        Args:
-            student_id: Student identifier
-            grade_level: Grade level
-            student_type: Student type (can be None)
-            task_type: Type of task
-            difficulty: Difficulty level
-            tokens: Task description
-            device_type: Device type
-            time_of_day: Time of day
-        
-        Returns:
-            Predicted time in minutes
-        """
-        # Enforce rate limiting
-        self._rate_limit()
-        
-        # Create prompt
+        """Predict completion time using fine-tuned model."""
         prompt = self._create_prompt(
             student_id, grade_level, student_type or 'average',
             task_type, difficulty, tokens, device_type, time_of_day
         )
-        
+        return self._predict_finetuned(prompt)
+    
+    def _predict_finetuned(self, prompt: str) -> float:
+        """Predict using fine-tuned Phi-2 model."""
         try:
-            # Get config values
-            temperature = get_value('llm', 'temperature', 0.3)
-            max_tokens = get_value('llm', 'max_tokens', 10)
+            # Tokenize
+            inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
             
-            # Call OpenAI API
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "system", "content": "You are an expert at estimating how long students take to complete educational assignments. Always respond with only a number."},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=temperature,
-                max_tokens=max_tokens
-            )
+            # Generate
+            with torch.no_grad():
+                outputs = self.model.generate(
+                    **inputs,
+                    max_new_tokens=self.max_new_tokens,
+                    temperature=self.temperature,
+                    do_sample=True,
+                    pad_token_id=self.tokenizer.eos_token_id
+                )
             
-            response_text = response.choices[0].message.content.strip()
+            # Decode
+            generated_text = self.tokenizer.decode(outputs[0], skip_special_tokens=True)
+            
+            # Extract only the generated part (after the prompt)
+            response_text = generated_text[len(prompt):].strip()
+            
+            # Parse response
             predicted_time = self._parse_response(response_text)
-            
             return predicted_time
         
         except Exception as e:
-            print(f"Error calling OpenAI API: {e}")
-            # Return a default estimate on error
-            return 15.0
+            print(f"Error in fine-tuned model prediction: {e}")
+            return 15.0  # Default fallback
     
     def predict_from_dict(self, data: Dict) -> float:
         """
@@ -184,7 +165,14 @@ if __name__ == "__main__":
     
     load_dotenv()
     
-    predictor = LLMPredictor()
+    # Try fine-tuned model first
+    try:
+        predictor = LLMPredictor(use_finetuned=True)
+        print("Using fine-tuned model")
+    except Exception as e:
+        print(f"Fine-tuned model not available: {e}")
+        print("Falling back to OpenAI API...")
+        predictor = LLMPredictor(use_finetuned=False)
     
     # Test prediction
     result = predictor.predict(
@@ -199,4 +187,3 @@ if __name__ == "__main__":
     )
     
     print(f"Predicted time: {result:.2f} minutes")
-

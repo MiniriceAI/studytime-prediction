@@ -10,8 +10,13 @@ fastapi>=0.104.0
 uvicorn[standard]>=0.24.0
 pydantic>=2.0.0
 
-# LLM integration
-openai>=1.0.0
+# Fine-tuning dependencies
+transformers>=4.35.0
+peft>=0.7.0
+torch>=2.0.0
+accelerate>=0.24.0
+datasets>=2.14.0
+hf_transfer==0.1.9
 
 # Environment variables
 python-dotenv>=1.0.0

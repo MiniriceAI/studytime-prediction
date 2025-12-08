@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
 
 from src.model_loader import predict_baseline
 from src.llm_predictor import LLMPredictor
-from src.config_loader import get_value
+from src.config_loader import get_config, get_value
 
 # Load API config
 api_title = get_value('api', 'title', 'StudyTime Prediction API')
@@ -41,13 +41,15 @@ async def lifespan(app: FastAPI):
         print(f"Warning: Baseline model not found at {baseline_model_path}")
         print("Note: For AWS deployment, ensure models are downloaded from S3 before starting the service")
     
-    # Initialize LLM predictor if API key is available
+    # Initialize LLM predictor (fine-tuned or OpenAI)
     try:
-        llm_predictor = LLMPredictor()
-        print("LLM predictor initialized")
-    except ValueError as e:
+        cfg = get_config('llm_finetune')
+        use_finetuned = cfg.get('use_finetuned', True)
+        llm_predictor = LLMPredictor(use_finetuned=use_finetuned)
+        print("Fine-tuned Phi-2 model initialized")
+    except Exception as e:
         print(f"Warning: LLM predictor not initialized: {e}")
-        print("LLM predictions will not be available until OPENAI_API_KEY is set")
+        print("LLM predictions will not be available until fine-tuned model is trained")
     
     yield  # Application runs here
     
@@ -127,11 +129,11 @@ async def predict(request: PredictionRequest):
             )
         
         elif request.model_type == "llm":
-            # Use LLM model
+            # Use LLM model (fine-tuned)
             if llm_predictor is None:
                 raise HTTPException(
                     status_code=503,
-                    detail="LLM predictor not available. Please set OPENAI_API_KEY environment variable."
+                    detail="LLM predictor not available. Please train the fine-tuned model first."
                 )
             
             prediction = llm_predictor.predict_from_dict(request.dict())

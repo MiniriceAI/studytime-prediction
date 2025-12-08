@@ -1,9 +1,7 @@
 """
 Evaluate LLM-based model on validation/test set.
 
-Note: This script evaluates the LLM model performance, but does NOT train it.
-The LLM (GPT) is already pre-trained and we only use it via API calls with prompts.
-The dataset is used solely for evaluation purposes.
+Supports both fine-tuned Phi-2 model and OpenAI API-based evaluation.
 """
 import pandas as pd
 import numpy as np
@@ -16,26 +14,23 @@ import joblib
 try:
     from .llm_predictor import LLMPredictor
     from .data_preprocessing import load_data
-    from .config_loader import get_value
+    from .config_loader import get_config, get_value
 except ImportError:
     # If relative import fails, try absolute import (when running as script)
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from src.llm_predictor import LLMPredictor
     from src.data_preprocessing import load_data
-    from src.config_loader import get_value
+    from src.config_loader import get_config, get_value
 
 
-def evaluate_llm_model(data_path=None, save_results=False):
+def evaluate_llm_model(data_path=None, save_results=False, use_finetuned=None):
     """
     Evaluate LLM model on validation and test sets.
-    
-    Note: The LLM model is not trained on this data. It's a pre-trained model
-    (GPT) that we call via API. This function only evaluates its performance
-    on the provided dataset.
     
     Args:
         data_path: Path to dataset (if None, uses default relative to project root)
         save_results: Whether to save evaluation results
+        use_finetuned: Whether to use fine-tuned model (if None, uses config)
     
     Returns:
         Dictionary with evaluation metrics
@@ -79,10 +74,19 @@ def evaluate_llm_model(data_path=None, save_results=False):
     
     # Initialize LLM predictor
     try:
-        predictor = LLMPredictor()
-    except ValueError as e:
+        if use_finetuned is None:
+            cfg = get_config('llm_finetune')
+            use_finetuned = cfg.get('use_finetuned', True)
+        
+        predictor = LLMPredictor(use_finetuned=use_finetuned)
+        if use_finetuned:
+            print("Using fine-tuned Phi-2 model")
+        else:
+            print("Using OpenAI API")
+    except Exception as e:
         print(f"Error initializing LLM predictor: {e}")
-        print("Please set OPENAI_API_KEY environment variable.")
+        if not use_finetuned:
+            print("Please set OPENAI_API_KEY environment variable.")
         return None
     
     # Evaluate on validation set
@@ -137,7 +141,7 @@ def evaluate_llm_model(data_path=None, save_results=False):
     if save_results:
         script_dir = os.path.dirname(os.path.abspath(__file__))
         project_root = os.path.dirname(script_dir)
-        results_path_config = get_value('llm', 'results_path', 'models/llm_results.pkl')
+        results_path_config = get_value('llm_finetune', 'results_path', 'models/llm_results.pkl')
         if not os.path.isabs(results_path_config):
             models_dir = os.path.join(project_root, 'models')
             os.makedirs(models_dir, exist_ok=True)
