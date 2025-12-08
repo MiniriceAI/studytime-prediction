@@ -13,7 +13,7 @@ A machine learning system that predicts how long a student will take to complete
 ## Project Structure
 
 ```
-Uluru/
+StudytimePrediction/
 ├── data/
 │   └── time_dataset.csv          # Training dataset
 ├── models/                       # Saved models (generated)
@@ -52,8 +52,8 @@ Uluru/
 2. **Create and activate a conda environment (recommended):**
 
 ```bash
-conda create -n uluru python=3.9 -y
-conda activate uluru
+conda create -n studytime python=3.9 -y
+conda activate studytime
 conda install -c conda-forge xgboost -y  # Install xgboost with OpenMP support
 pip install -r requirements.txt
 ```
