@@ -1,5 +1,37 @@
 # Changelog
 
+## Session Summary - File Renaming and Clarification
+
+### Session Purpose
+Rename `train_llm.py` to `evaluate_llm.py` to accurately reflect that it evaluates (not trains) the LLM model, and update all related references.
+
+### Completed Tasks
+
+1. **File Renaming** (`src/train_llm.py` → `src/evaluate_llm.py`)
+   - Renamed file to better reflect its purpose (evaluation, not training)
+   - Added clarifying comments that LLM is pre-trained and not trained on the dataset
+   - Updated docstrings to explain that dataset is only used for evaluation
+
+2. **Documentation Updates**
+   - Updated all references in README.md
+   - Updated all references in Changelog.md
+   - Added note explaining that LLM is not trained, only evaluated
+
+### Key Clarifications
+
+- **LLM Model**: The LLM (GPT) is already pre-trained. We only use it via API calls with prompts.
+- **Dataset Purpose**: The dataset is used solely for evaluation purposes, not for training.
+- **File Purpose**: `evaluate_llm.py` evaluates LLM performance on validation/test sets by calling the API for each sample.
+
+### Files Modified
+
+- Created: `src/evaluate_llm.py` (renamed from `train_llm.py`)
+- Deleted: `src/train_llm.py`
+- Updated: `README.md` (all references updated)
+- Updated: `Changelog.md` (all references updated)
+
+---
+
 ## Session Summary - Enhanced Feature Engineering and Documentation
 
 ### Session Purpose
@@ -71,7 +103,7 @@ Build a complete ML/LLM system for predicting student assignment completion time
    - Response parsing with fallback handling
    - Error handling for API failures
 
-4. **LLM Evaluation Script** (`src/train_llm.py`)
+4. **LLM Evaluation Script** (`src/evaluate_llm.py`)
    - Validation and test set evaluation
    - MAE/MAPE calculation
    - Results persistence
@@ -137,7 +169,7 @@ Build a complete ML/LLM system for predicting student assignment completion time
 - `src/data_preprocessing.py`
 - `src/train_baseline.py`
 - `src/llm_predictor.py`
-- `src/train_llm.py`
+- `src/evaluate_llm.py`
 - `src/model_loader.py`
 - `app.py`
 - `requirements.txt`

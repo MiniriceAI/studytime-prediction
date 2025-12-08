@@ -23,7 +23,7 @@ Uluru/
 ├── src/
 │   ├── data_preprocessing.py     # Data loading and feature engineering
 │   ├── train_baseline.py         # Baseline ML model training
-│   ├── train_llm.py              # LLM evaluation script
+│   ├── evaluate_llm.py           # LLM evaluation script
 │   ├── llm_predictor.py          # LLM prompt-based prediction
 │   └── model_loader.py           # Model loading utilities
 ├── terraform/                    # AWS infrastructure as code
@@ -127,13 +127,13 @@ Evaluate the LLM model on the validation/test set:
 
 ```bash
 # From project root directory
-python -m src.train_llm
+python -m src.evaluate_llm
 ```
 
 Or:
 
 ```bash
-cd src && python train_llm.py && cd ..
+cd src && python evaluate_llm.py && cd ..
 ```
 
 **Note:** This requires `OPENAI_API_KEY` to be set in your environment.
@@ -144,7 +144,9 @@ This will:
 - Calculate MAE and MAPE metrics
 - Optionally save results to `models/llm_results.pkl` (disabled by default)
 
-**Note:** Results saving is optional. To save predictions for later analysis, modify `src/train_llm.py` to set `save_results=True` when calling `evaluate_llm_model()`.
+**Note:** Results saving is optional. To save predictions for later analysis, modify `src/evaluate_llm.py` to set `save_results=True` when calling `evaluate_llm_model()`.
+
+**Important:** This script evaluates the LLM model performance but does NOT train it. The LLM (GPT) is already pre-trained and we only use it via API calls. The dataset is used solely for evaluation purposes.
 
 **Expected Output:**
 ```
@@ -500,7 +502,7 @@ python -m src.llm_predictor
 
 - `src/data_preprocessing.py`: Handles data loading, feature engineering, and train/val/test splits
 - `src/train_baseline.py`: Trains and evaluates the XGBoost model
-- `src/train_llm.py`: Evaluates the LLM model on validation/test sets
+- `src/evaluate_llm.py`: Evaluates the LLM model on validation/test sets (note: does not train the LLM, only evaluates it)
 - `src/llm_predictor.py`: LLM prediction logic with rate limiting
 - `src/model_loader.py`: Utilities for loading saved models
 - `app.py`: FastAPI service with prediction endpoints

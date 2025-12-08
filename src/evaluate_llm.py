@@ -1,5 +1,9 @@
 """
 Evaluate LLM-based model on validation/test set.
+
+Note: This script evaluates the LLM model performance, but does NOT train it.
+The LLM (GPT) is already pre-trained and we only use it via API calls with prompts.
+The dataset is used solely for evaluation purposes.
 """
 import pandas as pd
 import numpy as np
@@ -22,6 +26,10 @@ except ImportError:
 def evaluate_llm_model(data_path=None, save_results=False):
     """
     Evaluate LLM model on validation and test sets.
+    
+    Note: The LLM model is not trained on this data. It's a pre-trained model
+    (GPT) that we call via API. This function only evaluates its performance
+    on the provided dataset.
     
     Args:
         data_path: Path to dataset (if None, uses default relative to project root)
