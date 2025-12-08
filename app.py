@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
 
 from src.model_loader import predict_baseline
 from src.llm_predictor import LLMPredictor
-from src.config_loader import get_value
+from src.config_loader import get_config, get_value
 
 # Load API config
 api_title = get_value('api', 'title', 'StudyTime Prediction API')
@@ -43,7 +43,8 @@ async def lifespan(app: FastAPI):
     
     # Initialize LLM predictor (fine-tuned or OpenAI)
     try:
-        cfg = get_value('llm_finetune')
+        from src.config_loader import get_config
+        cfg = get_config('llm_finetune')
         use_finetuned = cfg.get('use_finetuned', True)
         llm_predictor = LLMPredictor(use_finetuned=use_finetuned)
         if use_finetuned:
@@ -52,10 +53,14 @@ async def lifespan(app: FastAPI):
             print("OpenAI API client initialized")
     except Exception as e:
         print(f"Warning: LLM predictor not initialized: {e}")
-        if not cfg.get('use_finetuned', True):
-            print("LLM predictions will not be available until OPENAI_API_KEY is set")
-        else:
-            print("LLM predictions will not be available until fine-tuned model is trained")
+        try:
+            cfg = get_config('llm_finetune')
+            if not cfg.get('use_finetuned', True):
+                print("LLM predictions will not be available until OPENAI_API_KEY is set")
+            else:
+                print("LLM predictions will not be available until fine-tuned model is trained")
+        except:
+            print("LLM predictions will not be available")
     
     yield  # Application runs here
     
@@ -137,7 +142,7 @@ async def predict(request: PredictionRequest):
         elif request.model_type == "llm":
             # Use LLM model (fine-tuned or OpenAI)
             if llm_predictor is None:
-                cfg = get_value('llm_finetune')
+                cfg = get_config('llm_finetune')
                 if cfg.get('use_finetuned', True):
                     detail_msg = "LLM predictor not available. Please train the fine-tuned model first."
                 else:

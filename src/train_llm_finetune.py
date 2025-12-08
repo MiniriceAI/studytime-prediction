@@ -19,10 +19,10 @@ from sklearn.metrics import mean_absolute_error, mean_absolute_percentage_error
 
 # Handle imports for both module and script execution
 try:
-    from .config_loader import get_value
+    from .config_loader import get_config, get_value
 except ImportError:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from src.config_loader import get_value
+    from src.config_loader import get_config, get_value
 
 
 def load_finetuning_dataset(train_path, val_path):
@@ -99,7 +99,7 @@ def train_phi2_lora(train_path=None, val_path=None, output_dir=None):
         output_dir: Directory to save fine-tuned model
     """
     # Get config values
-    cfg = get_value('llm_finetune')
+    cfg = get_config('llm_finetune')
     model_name = cfg.get('model_name', 'microsoft/phi-2')
     if output_dir is None:
         output_dir = cfg.get('model_path', 'models/phi2_lora')

@@ -9,12 +9,12 @@ from typing import Optional, Dict
 
 # Handle imports for both module and script execution
 try:
-    from .config_loader import get_value
+    from .config_loader import get_config, get_value
     from .llm_model_loader import load_phi2_model
 except ImportError:
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from src.config_loader import get_value
+    from src.config_loader import get_config, get_value
     from src.llm_model_loader import load_phi2_model
 
 
@@ -33,8 +33,8 @@ class LLMPredictor:
             use_finetuned: Whether to use fine-tuned model (if None, uses config)
         """
         # Get config
-        cfg_finetune = get_value('llm_finetune')
-        cfg_openai = get_value('llm')
+        cfg_finetune = get_config('llm_finetune')
+        cfg_openai = get_config('llm')
         
         # Determine which mode to use
         if use_finetuned is None:
@@ -52,7 +52,7 @@ class LLMPredictor:
     def _init_finetuned_model(self):
         """Initialize fine-tuned Phi-2 model."""
         try:
-            cfg = get_value('llm_finetune')
+            cfg = get_config('llm_finetune')
             model_path = cfg.get('model_path', 'models/phi2_lora')
             
             self.model, self.tokenizer = load_phi2_model(model_path=model_path)
@@ -66,7 +66,7 @@ class LLMPredictor:
         except Exception as e:
             print(f"Error loading fine-tuned model: {e}")
             # Fallback to OpenAI if configured
-            cfg = get_value('llm_finetune')
+            cfg = get_config('llm_finetune')
             if cfg.get('use_openai_fallback', False):
                 print("Falling back to OpenAI API...")
                 self.use_finetuned = False
@@ -80,7 +80,7 @@ class LLMPredictor:
         """Initialize OpenAI API client."""
         from openai import OpenAI
         
-        cfg = get_value('llm')
+        cfg = get_config('llm')
         if model is None:
             model = cfg.get('model', 'gpt-3.5-turbo')
         if rate_limit is None:

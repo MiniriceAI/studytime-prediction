@@ -8,11 +8,11 @@ from peft import PeftModel
 
 # Handle imports for both module and script execution
 try:
-    from .config_loader import get_value
+    from .config_loader import get_config, get_value
 except ImportError:
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from src.config_loader import get_value
+    from src.config_loader import get_config, get_value
 
 
 def load_phi2_model(model_path=None, base_model_name=None, device=None):
@@ -28,7 +28,7 @@ def load_phi2_model(model_path=None, base_model_name=None, device=None):
         Tuple of (model, tokenizer)
     """
     # Get config values
-    cfg = get_value('llm_finetune')
+    cfg = get_config('llm_finetune')
     if model_path is None:
         model_path = cfg.get('model_path', 'models/phi2_lora')
     if base_model_name is None:

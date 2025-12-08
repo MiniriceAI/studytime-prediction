@@ -14,13 +14,13 @@ import joblib
 try:
     from .llm_predictor import LLMPredictor
     from .data_preprocessing import load_data
-    from .config_loader import get_value
+    from .config_loader import get_config, get_value
 except ImportError:
     # If relative import fails, try absolute import (when running as script)
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from src.llm_predictor import LLMPredictor
     from src.data_preprocessing import load_data
-    from src.config_loader import get_value
+    from src.config_loader import get_config, get_value
 
 
 def evaluate_llm_model(data_path=None, save_results=False, use_finetuned=None):
@@ -75,7 +75,7 @@ def evaluate_llm_model(data_path=None, save_results=False, use_finetuned=None):
     # Initialize LLM predictor
     try:
         if use_finetuned is None:
-            cfg = get_value('llm_finetune')
+            cfg = get_config('llm_finetune')
             use_finetuned = cfg.get('use_finetuned', True)
         
         predictor = LLMPredictor(use_finetuned=use_finetuned)
